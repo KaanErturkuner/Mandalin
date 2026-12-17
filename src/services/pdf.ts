@@ -3,7 +3,7 @@ import type { CancelToken, Progress } from '../core/batch';
 import { stemOf } from '../core/formats';
 import { buildDocxEntries, buildPptxEntries, zipPackage, type PageImage } from '../core/officeOutput';
 import { outputStem, uniqueName } from '../core/naming';
-import { pageCountOf, splitPdf } from '../core/pdfOps';
+import { pageCountOf, splitPdf, splitPdfBySize } from '../core/pdfOps';
 import { rangeGroups, rangeLabel, type PageRange } from '../core/pdfPlan';
 import type { BatchOutputs, OutputFile, PickedFile } from '../model';
 import { copyToOut, readBytes, scratchDirectory, writeBytes } from './files';
@@ -121,6 +121,21 @@ export async function exportPdfOffice(
   }
   const entries = format === 'pptx' ? buildPptxEntries(pages) : buildDocxEntries(pages);
   return writeBytes(`${outputStem(stemOf(file.name))}.${format}`, zipPackage(entries));
+}
+
+/** Splits a PDF into parts of at most `maxMb` megabytes each, on page boundaries. */
+export async function splitPdfBySizeFile(file: PickedFile, maxMb: number, report: (p: Progress) => void): Promise<BatchOutputs> {
+  const bytes = await readBytes(file.uri);
+  const parts = await splitPdfBySize(bytes, maxMb * 1024 * 1024, (done, total) => report({ done, total, fraction: done / total, label: file.name }));
+  const outputs: OutputFile[] = [];
+  const errors: string[] = [];
+  const stem = outputStem(stemOf(file.name));
+  for (const part of parts) {
+    const range: PageRange = { start: part.start + 1, end: part.end };
+    outputs.push(await writeBytes(`${stem}-sayfa-${rangeLabel(range)}.pdf`, part.bytes));
+    if (part.oversize) errors.push(`Sayfa ${rangeLabel(range)} tek başına ${maxMb} MB’ı aşıyor, ayrılamadı.`);
+  }
+  return { outputs, errors };
 }
 
 /** Splits a PDF into one document per page range, e.g. 3–7 and 10–12. */

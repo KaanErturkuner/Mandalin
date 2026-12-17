@@ -10,7 +10,7 @@ import { imageBoxOnPage, pageBoxFor, PAGE_MARGIN_PT, rangeGroups, rangeLabel, ty
 import { turnedRight } from '../core/reorder';
 import type { PickedFile } from '../model';
 import { imageFiles, imagesToPdf, mergePdfFiles, organizePdfFile, pdfPageCount, splitPdfFile } from '../services/engine';
-import { pageThumbnails, splitPdfByRanges } from '../services/pdf';
+import { pageThumbnails, splitPdfByRanges, splitPdfBySizeFile } from '../services/pdf';
 import { makeId } from '../services/files';
 import { colors } from '../theme';
 import { Btn, Chip, Field, Header, Row, Stepper } from '../ui';
@@ -178,8 +178,9 @@ function SplitPdf({ file }: { file: PickedFile }) {
   const app = useApp();
   const [count, setCount] = useState(0);
   const [thumbs, setThumbs] = useState<string[]>([]);
-  const [splitMode, setSplitMode] = useState<'every' | 'ranges'>('every');
+  const [splitMode, setSplitMode] = useState<'every' | 'ranges' | 'size'>('every');
   const [per, setPer] = useState(1);
+  const [maxMb, setMaxMb] = useState(10);
   const [ranges, setRanges] = useState<RangeRow[]>([]);
 
   useEffect(() => {
@@ -218,6 +219,14 @@ function SplitPdf({ file }: { file: PickedFile }) {
   }
 
   async function save() {
+    if (splitMode === 'size') {
+      const batch = await app.run("PDF bölünüyor", (report) => splitPdfBySizeFile(file, maxMb, report));
+      if (batch) {
+        if (batch.errors.length) Alert.alert('Bazı parçalar', batch.errors.join('\n'));
+        if (batch.outputs.length) app.showResult(batch.outputs);
+      }
+      return;
+    }
     if (splitMode === 'every') {
       const batch = await app.run("PDF bölünüyor", (report) => splitPdfFile(file, per, report));
       if (batch) {
@@ -238,9 +247,19 @@ function SplitPdf({ file }: { file: PickedFile }) {
       <Row>
         <Chip label="Her N sayfa" selected={splitMode === 'every'} onPress={() => setSplitMode('every')} />
         <Chip label="Sayfa aralıkları" selected={splitMode === 'ranges'} onPress={() => setSplitMode('ranges')} />
+        <Chip label="MB’a göre" selected={splitMode === 'size'} onPress={() => setSplitMode('size')} />
       </Row>
 
-      {splitMode === 'every' ? (
+      {splitMode === 'size' ? (
+        <>
+          <Stepper value={maxMb} min={1} max={500} step={1} onChange={setMaxMb} text={`En fazla ${maxMb} MB`} />
+          <Row>
+            {[5, 10, 20, 50].map((n) => (
+              <Chip key={n} label={`${n} MB`} selected={maxMb === n} onPress={() => setMaxMb(n)} />
+            ))}
+          </Row>
+        </>
+      ) : splitMode === 'every' ? (
         <>
           <Stepper value={per} min={1} max={Math.max(1, count)} step={1} onChange={setPer} text={`${per} sayfa`} />
           <Row>

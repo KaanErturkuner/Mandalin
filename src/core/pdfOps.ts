@@ -82,6 +82,69 @@ export async function splitPdf(bytes: Uint8Array, groups: number[][], onProgress
   return results;
 }
 
+export interface SizePart {
+  /** 0-based, end exclusive. */
+  start: number;
+  end: number;
+  bytes: Uint8Array;
+  /** A single page that alone exceeds the limit; it cannot be split further. */
+  oversize: boolean;
+}
+
+/**
+ * Greedy split: each part is the longest run of pages whose PDF stays within
+ * `maxBytes`. Sizes are measured by saving, so the limit holds exactly.
+ */
+export async function splitPdfBySize(
+  bytes: Uint8Array,
+  maxBytes: number,
+  onProgress?: (donePages: number, total: number) => void,
+): Promise<SizePart[]> {
+  const src = await load(bytes);
+  const n = src.getPageCount();
+  const build = async (from: number, to: number): Promise<Uint8Array> => {
+    const out = await PDFDocument.create();
+    const pages = await out.copyPages(src, Array.from({ length: to - from }, (_, k) => from + k));
+    pages.forEach((p) => out.addPage(p));
+    stamp(out);
+    return out.save();
+  };
+  const parts: SizePart[] = [];
+  let start = 0;
+  while (start < n) {
+    // Grow by doubling until a run is too big, then binary-search the edge.
+    let good = start + 1;
+    let goodBytes = await build(start, good);
+    let bad = n + 1;
+    let step = 1;
+    while (good < n) {
+      const cand = Math.min(n, good + step);
+      const b = await build(start, cand);
+      if (b.length > maxBytes) {
+        bad = cand;
+        break;
+      }
+      good = cand;
+      goodBytes = b;
+      step *= 2;
+    }
+    while (bad - good > 1 && bad <= n) {
+      const mid = (good + bad) >> 1;
+      const b = await build(start, mid);
+      if (b.length <= maxBytes) {
+        good = mid;
+        goodBytes = b;
+      } else {
+        bad = mid;
+      }
+    }
+    parts.push({ start, end: good, bytes: goodBytes, oversize: goodBytes.length > maxBytes });
+    start = good;
+    onProgress?.(start, n);
+  }
+  return parts;
+}
+
 export interface PageEdit {
   /** 0-based index in the source document; the same index may repeat (duplicate). */
   source: number;

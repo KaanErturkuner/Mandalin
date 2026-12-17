@@ -1,4 +1,4 @@
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { isMeaningful, nextNumber, shapeToDrawOps, type Shape } from '../src/core/annotation';
 import { createZip, readZip, safeEntryPath } from '../src/core/archive';
 import { CancelledError, createCancelToken, runBatch } from '../src/core/batch';
@@ -12,6 +12,7 @@ import { sanitizeFileName, uniqueName } from '../src/core/naming';
 import { openDestination, openTool } from '../src/core/openTool';
 import { chunkPages, mergePdfs, pageCountOf, parsePageRanges } from '../src/core/pdfOps';
 import { bookletPdf, bookletSheets } from '../src/core/booklet';
+import { splitPdfBySize } from '../src/core/pdfOps';
 import { convertSubtitle, parseTimestamp } from '../src/core/subtitles';
 import { svgPixelSize } from '../src/core/svg';
 import { convertTextFormat } from '../src/core/textConvert';
@@ -206,5 +207,26 @@ describe('booklet', () => {
     expect(out.getPage(1).getRotation().angle).toBe(180);
     expect(out.getPage(0).getWidth()).toBeCloseTo(841.89, 1);
     expect(out.getPage(0).getHeight()).toBeCloseTo(595.28, 1);
+  });
+});
+
+describe('split by size', () => {
+  test('parts cover every page in order and stay under the limit', async () => {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    for (let i = 0; i < 12; i++) {
+      const page = doc.addPage([300, 300]);
+      page.drawText('x'.repeat(200 + i * 40), { x: 5, y: 150, size: 8, font });
+    }
+    const bytes = await doc.save();
+    const limit = Math.ceil(bytes.length / 3);
+    const parts = await splitPdfBySize(bytes, limit);
+    expect(parts[0].start).toBe(0);
+    expect(parts[parts.length - 1].end).toBe(12);
+    for (let i = 1; i < parts.length; i++) expect(parts[i].start).toBe(parts[i - 1].end);
+    for (const part of parts) {
+      expect(part.oversize || part.bytes.length <= limit).toBe(true);
+    }
+    expect(parts.length).toBeGreaterThan(1);
   });
 });
