@@ -2,7 +2,7 @@
  * A5 booklet (saddle-stitch) layout: two A5 pages per landscape A4 sheet,
  * back sides turned 180° for long-edge duplex or manual flip-and-print.
  */
-import { degrees, PDFDocument, type PDFEmbeddedPage, type PDFPage } from 'pdf-lib';
+import { degrees, PDFDocument, PDFName, type PDFEmbeddedPage, type PDFPage } from 'pdf-lib';
 
 const SHEET_W = 841.89; // landscape A4, points
 const SHEET_H = 595.28;
@@ -61,8 +61,11 @@ function placeCell(sheet: PDFPage, embedded: PDFEmbeddedPage, rotation: number, 
 export async function bookletPdf(bytes: Uint8Array): Promise<Uint8Array> {
   const src = await PDFDocument.load(bytes, { ignoreEncryption: false, updateMetadata: false });
   const pages = src.getPages();
+  // pdf-lib refuses to embed a page without /Contents, so give such pages an empty stream.
+  for (const page of pages) {
+    if (!page.node.Contents()) page.node.set(PDFName.of('Contents'), src.context.register(src.context.flateStream(new Uint8Array())));
+  }
   const out = await PDFDocument.create();
-  // shortcut: pages with no /Contents make pdf-lib throw on embed, upgrade by drawing a blank content stream for them.
   const embedded = await out.embedPages(pages);
   for (const { front, back } of bookletSheets(pages.length)) {
     for (const [side, isBack] of [[front, false], [back, true]] as const) {

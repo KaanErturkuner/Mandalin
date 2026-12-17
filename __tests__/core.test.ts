@@ -190,6 +190,13 @@ describe('booklet', () => {
     ]);
   });
 
+  test('pages without contents still embed', async () => {
+    const doc = await PDFDocument.create();
+    for (let i = 0; i < 3; i++) doc.addPage([420, 595]);
+    const out = await PDFDocument.load(await bookletPdf(await doc.save()));
+    expect(out.getPageCount()).toBe(2);
+  });
+
   test('builds A4 landscape sheets with back sides rotated 180°', async () => {
     const doc = await PDFDocument.create();
     for (let i = 0; i < 10; i++) doc.addPage([595.28, 841.89]).drawRectangle({ x: 10, y: 10, width: 50, height: 50 });
