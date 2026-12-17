@@ -1,4 +1,5 @@
 import { Directory, File, Paths } from 'expo-file-system';
+import { Platform } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import * as MediaLibrary from 'expo-media-library';
@@ -28,6 +29,11 @@ function asOutput(file: File, fallbackSize: number | null): OutputFile {
 }
 
 export async function writeBytes(filename: string, data: Uint8Array): Promise<OutputFile> {
+  // expo-file-system does nothing on web; outputs become blob URLs there.
+  if (Platform.OS === 'web') {
+    const url = URL.createObjectURL(new Blob([new Uint8Array(data)]));
+    return { uri: url, name: sanitizeFileName(filename), mime: mimeFor(detectFormat(filename)), size: data.byteLength };
+  }
   const file = new File(bucket('mandalin-out'), sanitizeFileName(filename));
   const copy = new Uint8Array(data.byteLength);
   copy.set(data);
@@ -73,6 +79,7 @@ export async function copyToOut(uri: string, filename: string): Promise<OutputFi
 }
 
 export async function readBytes(uri: string): Promise<Uint8Array> {
+  if (Platform.OS === 'web') return new Uint8Array(await (await fetch(uri)).arrayBuffer());
   return new File(uri).bytes();
 }
 
@@ -98,20 +105,23 @@ async function importExternal(
 ): Promise<PickedFile> {
   const format = detectFormat(displayName, mimeType);
   const ext = format || extensionOf(displayName) || 'bin';
-  const dest = new File(bucket('mandalin-in'), `${sanitizeFileName(stemOf(displayName) || 'dosya')}-${makeId()}.${ext}`);
-  try {
-    await new File(uri).copy(dest);
-  } catch {
-    const bytes = await new File(uri).bytes();
-    await dest.write(new Uint8Array(bytes));
+  // On web the picker's blob URL is already usable; nothing to copy.
+  let dest: File | null = null;
+  if (Platform.OS !== 'web') {
+    dest = new File(bucket('mandalin-in'), `${sanitizeFileName(stemOf(displayName) || 'dosya')}-${makeId()}.${ext}`);
+    try {
+      await new File(uri).copy(dest);
+    } catch {
+      const bytes = await new File(uri).bytes();
+      await dest.write(new Uint8Array(bytes));
+    }
   }
-  const info = dest.info();
   return {
     id: makeId(),
     name: displayName,
-    uri: dest.uri,
+    uri: dest ? dest.uri : uri,
     mimeType,
-    size: info.size ?? extra.size ?? null,
+    size: dest?.info().size ?? extra.size ?? null,
     format,
     width: extra.width,
     height: extra.height,
