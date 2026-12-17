@@ -18,7 +18,7 @@ export function AboutScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 28, gap: 14 }}>
       <Text style={{ color: colors.text, fontSize: 28, fontWeight: '800' }}>Hakkında</Text>
-      <Text style={{ color: colors.muted, fontSize: 14 }}>Mandalin 1.2.0</Text>
+      <Text style={{ color: colors.muted, fontSize: 14 }}>Mandalin 1.2.1</Text>
       <Text style={{ color: colors.text, fontSize: 16, lineHeight: 22 }}>
         Mandalin, Orkun Işıtmak’ın MIT lisanslı masaüstü uygulaması Nashi’den esinlenen bir iPhone ve iPad uygulamasıdır. Katalog, dönüşüm çarkı ve kırpma geometrisi Nashi’nin açık kaynağından taşındı. Nashi, Tangerine veya LEAP STUDIO ile bağlantılı değildir.
       </Text>
