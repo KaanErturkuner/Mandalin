@@ -24,7 +24,7 @@ import { QrScreen } from './screens/QrScreen';
 import { ResultScreen } from './screens/ResultScreen';
 import { SnapshotScreen } from './screens/SnapshotScreen';
 import { VideoEditScreen } from './screens/VideoEditScreen';
-import { convertArchives, convertTexts } from './services/engine';
+import { bookletPdfFile, convertArchives, convertTexts } from './services/engine';
 import { failText, outputToPicked } from './services/files';
 import { colors, MIN_TAP } from './theme';
 
@@ -80,6 +80,11 @@ export function Root() {
     if (result.type === 'tab') {
       setTab(result.tab);
       setStack([{ name: 'tabs' }]);
+      return;
+    }
+    if (result.type === 'booklet') {
+      const pdf = filesRef.current.find((file) => file.format === 'pdf');
+      if (pdf) void run('Kitapçık hazırlanıyor', () => bookletPdfFile(pdf)).then((output) => output && showResult([output]));
       return;
     }
     if (result.type === 'route') {

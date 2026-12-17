@@ -35,14 +35,15 @@ export type ToolId =
   | 'redactImage'
   | 'redactVideo'
   | 'redactAudio'
-  | 'readQRCode';
+  | 'readQRCode'
+  | 'bookletPDF';
 
 export const ALL_TOOL_IDS: readonly ToolId[] = [
   'compress', 'removeMetadata', 'editImage', 'annotateImage', 'frameImage', 'cropImage',
   'normalizeAudio', 'muteVideo', 'trimVideo', 'splitPDF', 'organizePDF', 'extractArchive',
   'createPDF', 'mergePDF', 'cropVideo', 'changeVideoSpeed', 'joinVideos', 'videoSnapshots',
   'splitVideo', 'audioToVideo', 'trimAudio', 'audioChannels', 'createCollage', 'redactImage',
-  'redactVideo', 'redactAudio', 'readQRCode',
+  'redactVideo', 'redactAudio', 'readQRCode', 'bookletPDF',
 ];
 
 export const NASHI_CONVERSION_MATRIX: Record<string, readonly string[]> = {
@@ -107,7 +108,7 @@ export const NASHI_SINGLETOOLS: Record<string, readonly ToolId[]> = {
   mov: ['compress', 'removeMetadata', 'muteVideo', 'trimVideo', 'cropVideo', 'changeVideoSpeed', 'videoSnapshots', 'splitVideo', 'redactVideo'],
   mkv: ['compress', 'removeMetadata', 'muteVideo', 'trimVideo', 'cropVideo', 'changeVideoSpeed', 'videoSnapshots', 'splitVideo', 'redactVideo'],
   gif: ['removeMetadata'],
-  pdf: ['compress', 'removeMetadata', 'splitPDF', 'organizePDF'],
+  pdf: ['compress', 'removeMetadata', 'splitPDF', 'organizePDF', 'bookletPDF'],
   zip: ['extractArchive'],
   tar: ['extractArchive'],
   gz: ['extractArchive'],

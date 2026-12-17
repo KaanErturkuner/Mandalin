@@ -56,6 +56,7 @@ export const TOOLS: Record<ToolId, ToolInfo> = {
   redactVideo: { id: 'redactVideo', glyph: '▮', group: 'video', name: { tr: 'Videoyu Sansürle', en: 'Redact Video' } },
   redactAudio: { id: 'redactAudio', glyph: '📢', group: 'audio', name: { tr: 'Sese Bip Ekle', en: 'Bleep Audio' } },
   readQRCode: { id: 'readQRCode', glyph: '▣', group: 'qr', name: { tr: 'QR Kodlarını Oku', en: 'Read QR Codes' } },
+  bookletPDF: { id: 'bookletPDF', glyph: '📖', group: 'pdf', name: { tr: 'Kitapçığa Dönüştür', en: 'Make Booklet' } },
 };
 
 export const REASONS = {
@@ -188,6 +189,11 @@ export function toolStatus(tool: ToolId, format?: string): ToolStatus {
     case 'redactVideo':
       if (!f || isVideo) return { availability: 'ready', note: videoEditNote(tool) };
       return { availability: 'missing', reason: 'container' };
+    case 'bookletPDF':
+      if (!f || f === 'pdf') {
+        return { availability: 'ready', note: { tr: 'A4 yatay sayfaya iki A5 yan yana. Arka yüzler çevrilip basılır, ortadan katlanır.', en: 'Two A5 pages side by side on landscape A4. Print the back sides flipped, then fold in half.' } };
+      }
+      return { availability: 'missing', reason: 'noRoute' };
     case 'normalizeAudio':
     case 'cropVideo':
     case 'audioToVideo':

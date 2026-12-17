@@ -11,6 +11,7 @@ import { parseImageMetadata, sniffImageFormat } from '../src/core/metadata';
 import { sanitizeFileName, uniqueName } from '../src/core/naming';
 import { openDestination, openTool } from '../src/core/openTool';
 import { chunkPages, mergePdfs, pageCountOf, parsePageRanges } from '../src/core/pdfOps';
+import { bookletPdf, bookletSheets } from '../src/core/booklet';
 import { convertSubtitle, parseTimestamp } from '../src/core/subtitles';
 import { svgPixelSize } from '../src/core/svg';
 import { convertTextFormat } from '../src/core/textConvert';
@@ -66,9 +67,9 @@ describe('crop', () => {
 });
 
 describe('catalog', () => {
-  test('keeps the 27 Nashi tools and labels desktop-only routes', () => {
-    expect(ALL_TOOL_IDS).toHaveLength(27);
-    expect(new Set(ALL_TOOL_IDS).size).toBe(27);
+  test('keeps the 27 Nashi tools plus the booklet tool and labels desktop-only routes', () => {
+    expect(ALL_TOOL_IDS).toHaveLength(28);
+    expect(new Set(ALL_TOOL_IDS).size).toBe(28);
     expect(MISSING_ON_DEVICE).toBe('Bu cihazda henüz yok');
     expect(routeStatus('jpg', 'png')).toEqual({ ok: true, engine: 'image' });
     expect(routeStatus('jpg', 'pdf').ok).toBe(true);
@@ -177,5 +178,26 @@ describe('bytes, archive, pdf, collage, batch', () => {
     expect(batch.results).toEqual([2]);
     expect(batch.errors).toHaveLength(1);
     await expect(runBatch([1], async () => { throw new CancelledError(); })).resolves.toMatchObject({ cancelled: true });
+  });
+});
+
+describe('booklet', () => {
+  test('sheet order matches saddle-stitch for 10 pages (12 slots)', () => {
+    expect(bookletSheets(10)).toEqual([
+      { front: { left: 0, right: 1 }, back: { left: 2, right: 0 } },
+      { front: { left: 10, right: 3 }, back: { left: 4, right: 9 } },
+      { front: { left: 8, right: 5 }, back: { left: 6, right: 7 } },
+    ]);
+  });
+
+  test('builds A4 landscape sheets with back sides rotated 180°', async () => {
+    const doc = await PDFDocument.create();
+    for (let i = 0; i < 10; i++) doc.addPage([595.28, 841.89]).drawRectangle({ x: 10, y: 10, width: 50, height: 50 });
+    const out = await PDFDocument.load(await bookletPdf(await doc.save()));
+    expect(out.getPageCount()).toBe(6);
+    expect(out.getPage(0).getRotation().angle).toBe(0);
+    expect(out.getPage(1).getRotation().angle).toBe(180);
+    expect(out.getPage(0).getWidth()).toBeCloseTo(841.89, 1);
+    expect(out.getPage(0).getHeight()).toBeCloseTo(595.28, 1);
   });
 });

@@ -6,6 +6,7 @@ import { PDFDocument } from 'pdf-lib';
 import { MandalinMedia } from '../../modules/mandalin-media';
 import { shapeToDrawOps, scaleShape, type Shape } from '../core/annotation';
 import { archiveOutputExtension, convertArchive, createZip, gzInnerName, readArchive, type ArchiveEntry } from '../core/archive';
+import { bookletPdf } from '../core/booklet';
 import { CancelledError, runBatch, type CancelToken, type Progress } from '../core/batch';
 import { utf8Encode } from '../core/bytes';
 import { routeStatus } from '../core/catalog';
@@ -346,6 +347,10 @@ export async function organizePdfFile(file: PickedFile, edits: PageEdit[]): Prom
   const bytes = await readBytes(file.uri);
   const out = await organizePdf(bytes, edits);
   return writeBytes(named(stemOf(file.name), 'düzenlenmiş', 'pdf'), out);
+}
+
+export async function bookletPdfFile(file: PickedFile): Promise<OutputFile> {
+  return writeBytes(`${stemOf(file.name)}_kitapcik_uzun_kenar.pdf`, await bookletPdf(await readBytes(file.uri)));
 }
 
 export async function pdfPageCount(file: PickedFile): Promise<number> {

@@ -27,6 +27,7 @@ export type OpenResult =
   | { type: 'route'; route: EditorRoute }
   | { type: 'tab'; tab: 'qr' }
   | { type: 'run'; job: { kind: 'text' | 'archive'; to: string } }
+  | { type: 'booklet' }
   | { type: 'blocked'; title: string; message: string };
 
 function blocked(title: string, message: string): OpenResult {
@@ -130,6 +131,9 @@ export function openTool(tool: ToolId, formats: readonly string[]): OpenResult {
     case 'organizePDF':
       if (!formats.includes('pdf')) return blocked(title, 'Düzenlemek için bir PDF seç.');
       return { type: 'route', route: { screen: 'pdf', mode: 'organize' } };
+    case 'bookletPDF':
+      if (!formats.includes('pdf')) return blocked(title, 'Kitapçık için bir PDF seç.');
+      return { type: 'booklet' };
     case 'extractArchive':
       if (!hasKind(formats, 'archive')) return blocked(title, 'Açmak için bir arşiv seç.');
       return { type: 'route', route: { screen: 'archive' } };
