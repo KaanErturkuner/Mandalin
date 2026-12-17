@@ -34,8 +34,8 @@ export function ResultScreen({ files }: { files: OutputFile[] }) {
             <Text style={{ color: colors.text, fontWeight: '800' }} numberOfLines={2}>{file.name}</Text>
             <Text style={{ color: colors.muted }}>{file.mime}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              <Btn label="Paylaş" onPress={() => void act(() => shareFile(file.uri, file.mime, 'Paylaş'))} disabled={busy} />
-              <Btn label="Dosyalara kaydet" tone="ghost" onPress={() => void act(() => shareFile(file.uri, file.mime, 'Dosyalara kaydet'))} disabled={busy} />
+              <Btn label="Paylaş" onPress={() => void act(() => shareFile(file.uri, file.mime, 'Paylaş', file.name))} disabled={busy} />
+              <Btn label="Dosyalara kaydet" tone="ghost" onPress={() => void act(() => shareFile(file.uri, file.mime, 'Dosyalara kaydet', file.name))} disabled={busy} />
               {isPhotoMime(file.mime) ? (
                 <Btn label="Fotoğraflara kaydet" tone="ghost" onPress={() => void act(() => saveToPhotos(file.uri, file.mime))} disabled={busy} />
               ) : null}
@@ -50,7 +50,7 @@ export function ResultScreen({ files }: { files: OutputFile[] }) {
             onPress={() =>
               void act(async () => {
                 const zip = await zipOutputs(files, 'Mandalin çıktı');
-                await shareFile(zip.uri, zip.mime, 'Dosyalara kaydet');
+                await shareFile(zip.uri, zip.mime, 'Dosyalara kaydet', zip.name);
               })
             }
           />

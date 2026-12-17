@@ -34,7 +34,7 @@ export function ArchiveScreen() {
   async function shareOne(entry: ArchiveEntry) {
     try {
       const out = await shareableEntry(entry);
-      await shareFile(out.uri, out.mime, 'Dosyalara kaydet');
+      await shareFile(out.uri, out.mime, 'Dosyalara kaydet', out.name);
     } catch (err) {
       Alert.alert('Paylaşılamadı', err instanceof Error ? err.message : 'Hata');
     }
@@ -43,7 +43,7 @@ export function ArchiveScreen() {
   async function shareAll() {
     if (!file || !entries) return;
     const out = await app.run('Paketleniyor', () => zipEntries(entries, file.name.replace(/\.[^.]+$/, '') || 'arsiv'));
-    if (out) await shareFile(out.uri, out.mime, 'Dosyalara kaydet');
+    if (out) await shareFile(out.uri, out.mime, 'Dosyalara kaydet', out.name);
   }
 
   return (

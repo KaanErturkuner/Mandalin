@@ -192,7 +192,17 @@ const UTI: Record<string, string> = {
   'image/gif': 'com.compuserve.gif',
 };
 
-export async function shareFile(uri: string, mime: string, dialogTitle: string): Promise<void> {
+export async function shareFile(uri: string, mime: string, dialogTitle: string, name = 'Mandalin'): Promise<void> {
+  // Web has no share sheet; the blob URL is downloaded directly.
+  if (Platform.OS === 'web') {
+    const a = document.createElement('a');
+    a.href = uri;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return;
+  }
   if (!(await Sharing.isAvailableAsync())) throw new Error('Paylaşım bu cihazda kullanılamıyor.');
   await Sharing.shareAsync(uri, { mimeType: mime, UTI: UTI[mime], dialogTitle });
 }
