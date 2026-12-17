@@ -1,0 +1,8 @@
+{
+  "name": "mandalin-media",
+  "version": "1.2.0",
+  "description": "Mandalin on-device audio and video tools for iOS, built on AVFoundation.",
+  "main": "index.ts",
+  "license": "MIT",
+  "private": true
+}
