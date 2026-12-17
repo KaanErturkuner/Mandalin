@@ -101,6 +101,9 @@
       "eas": {
         "projectId": "04374128-0bcb-4a7c-88df-602322a26464"
       }
+    },
+    "experiments": {
+      "baseUrl": "/Mandalin"
     }
   }
 }
